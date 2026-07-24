@@ -13,21 +13,20 @@ mod utils;
 
 use std::env;
 
-use compiler::Compiler;
+use cli::CliDispatcher;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
 
     if args.len() < 2 {
-        eprintln!("Usage: byngo <source-file>");
+        eprintln!("Usage:");
+        eprintln!("    byngo <source-file>");
         std::process::exit(1);
     }
 
-    let path = &args[1];
+    let dispatcher = CliDispatcher::new();
 
-    let compiler = Compiler::new();
-
-    if let Err(error) = compiler.compile(path) {
+    if let Err(error) = dispatcher.build(&args[1]) {
         eprintln!("{error}");
         std::process::exit(1);
     }

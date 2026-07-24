@@ -1,0 +1,113 @@
+use crate::core::error::CompilerError;
+use crate::core::result::CompilerResult;
+
+use crate::lexer::token::Token;
+use crate::lexer::token_kind::TokenKind;
+
+use crate::parser::cursor::ParserCursor;
+use crate::parser::nodes::ProgramNode;
+
+pub struct Parser {
+    cursor: ParserCursor,
+}
+
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Self {
+            cursor: ParserCursor::new(tokens),
+        }
+    }
+
+    pub fn parse(&mut self) -> CompilerResult<ProgramNode> {
+        self.parse_program()
+    }
+
+    fn parse_program(&mut self) -> CompilerResult<ProgramNode> {
+
+      self.expect(TokenKind::Program)?;
+
+      let name = self.expect(TokenKind::Identifier)?.lexeme;
+
+      let mut functions = Vec::new();
+
+      while !self.matches(TokenKind::EOF) {
+        functions.push(
+            self.parse_function()?
+        );
+      }
+
+      Ok(
+        ProgramNode {
+            name,
+            functions,
+        }
+      )
+    }
+
+    fn parse_function(
+      &mut self,
+    ) -> CompilerResult<crate::parser::nodes::FunctionNode> {
+
+      use crate::parser::nodes::{
+        BlockNode,
+        FunctionNode,
+      };
+
+      self.expect(TokenKind::Function)?;
+
+      let name = self.expect(TokenKind::Identifier)?.lexeme;
+
+      self.expect(TokenKind::LeftParen)?;
+      self.expect(TokenKind::RightParen)?;
+
+      self.expect(TokenKind::LeftBrace)?;
+      self.expect(TokenKind::RightBrace)?;
+
+      Ok(
+        FunctionNode {
+            name,
+            body: BlockNode {
+                statements: Vec::new(),
+            },
+        }
+      )
+    }
+
+    fn peek(&self) -> Option<&Token> {
+        self.cursor.peek()
+    }
+
+    fn advance(&mut self) -> Option<&Token> {
+        self.cursor.advance()
+    }
+
+    fn expect(&mut self, kind: TokenKind) -> CompilerResult<Token> {
+        let token = self
+            .advance()
+            .ok_or_else(|| CompilerError::parser("Unexpected end of file"))?
+            .clone();
+
+        if token.kind != kind {
+            return Err(
+                CompilerError::parser(format!(
+                    "Expected {:?}, found {:?}",
+                    kind,
+                    token.kind
+                ))
+            );
+        }
+
+        Ok(token)
+    }
+
+    fn matches(&mut self, kind: TokenKind) -> bool {
+        if let Some(token) = self.peek() {
+            if token.kind == kind {
+                self.advance();
+                return true;
+            }
+        }
+
+        false
+    }
+}

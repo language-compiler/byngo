@@ -1,0 +1,5 @@
+program Hello
+
+function main() {
+
+}

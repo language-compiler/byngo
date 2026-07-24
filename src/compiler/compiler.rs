@@ -1,4 +1,6 @@
 use crate::core::result::CompilerResult;
+use crate::lexer::lexer::Lexer;
+use crate::parser::Parser;
 use crate::source::SourceReader;
 
 pub struct Compiler;
@@ -17,10 +19,24 @@ impl Compiler {
 
         let source = SourceReader::read(path)?;
 
-        println!("UTF-8 validation passed.");
-        println!("Successfully read {} bytes.", source.len());
+        println!("Lexing...");
 
-        println!("Compilation finished.");
+        let mut lexer = Lexer::new(&source);
+        let tokens = lexer.tokenize()?;
+
+        println!("Generated {} tokens.", tokens.len());
+
+        println!("Parsing...");
+
+        let mut parser = Parser::new(tokens);
+
+        let ast = parser.parse()?;
+
+        println!("AST:");
+
+        println!("{:#?}", ast);
+
+        println!("Compilation successful.");
 
         Ok(())
     }

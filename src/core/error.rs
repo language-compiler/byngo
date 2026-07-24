@@ -20,3 +20,21 @@ impl fmt::Display for CompilerError {
 }
 
 impl std::error::Error for CompilerError {}
+
+impl CompilerError {
+    pub fn lexer(message: impl Into<String>) -> Self {
+        Self::new(format!("Lexer: {}", message.into()))
+    }
+
+    pub fn parser(message: impl Into<String>) -> Self {
+        Self::new(format!("Parser: {}", message.into()))
+    }
+
+    pub fn semantic(message: impl Into<String>) -> Self {
+        Self::new(format!("Semantic: {}", message.into()))
+    }
+
+    pub fn io(message: impl Into<String>) -> Self {
+        Self::new(format!("I/O: {}", message.into()))
+    }
+}
