@@ -2,6 +2,6 @@ program Hello
 
 function main() {
 
-    let number = 42
+    print("Hello")
 
 }

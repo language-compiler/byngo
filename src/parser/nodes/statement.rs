@@ -6,6 +6,6 @@ pub enum StatementNode {
         name: String,
         value: ExpressionNode,
     },
-
     Return(ExpressionNode),
+    Expression(ExpressionNode),
 }

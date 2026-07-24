@@ -18,10 +18,10 @@ impl Parser {
     }
     
     fn parse_statement(
-       &mut self,
+      &mut self,
     ) -> CompilerResult<crate::parser::nodes::StatementNode> {
 
-     match self.peek() {
+      match self.peek() {
 
         Some(token) => {
 
@@ -31,24 +31,40 @@ impl Parser {
                     self.parse_let_statement()
                 }
 
-                _ => Err(
-                    CompilerError::parser(
-                        format!(
-                            "Unexpected statement {:?}",
-                            token.kind
-                        )
-                    )
-                ),
+                TokenKind::Return => {
+                    self.parse_return_statement()
+                }
+
+                _ => {
+                    self.parse_expression_statement()
+                }
             }
         }
 
-        None => Err(
-            CompilerError::parser(
-                "Unexpected end of file"
+        None => {
+            Err(
+                CompilerError::parser(
+                    "Unexpected end of file"
+                )
             )
-        ),
-     }
-    }    
+        }
+      }
+    }
+
+    fn parse_return_statement(
+      &mut self,
+    ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+
+      use crate::parser::nodes::StatementNode;
+
+      self.expect(TokenKind::Return)?;
+
+      let value = self.parse_expression()?;
+
+      Ok(
+        StatementNode::Return(value)
+      )
+    }
 
     pub fn parse(&mut self) -> CompilerResult<ProgramNode> {
         self.parse_program()
@@ -174,46 +190,41 @@ impl Parser {
       )
     }
     
-    fn parse_expression(
-       &mut self,
-    ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+   fn parse_expression(
+     &mut self,
+   ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
 
-    	use crate::parser::nodes::ExpressionNode;
+     self.parse_call_expression()
 
-    	let token = self
-        	.advance()
-        	.ok_or_else(|| CompilerError::parser("Unexpected end of expression"))?
-        	.clone();
-
-        match token.kind {
-
-          TokenKind::Identifier => {
-            Ok(ExpressionNode::Identifier(token.lexeme))
-          }
-
-          TokenKind::Integer => {
-            Ok(
-                ExpressionNode::IntegerLiteral(
-                    token.lexeme.parse().unwrap()
-                )
-            )
-          }
-
-          TokenKind::String => {
-            Ok(ExpressionNode::StringLiteral(token.lexeme))
-          }
-
-          _ => Err(
-            CompilerError::parser(
-                format!(
-                    "Unexpected token {:?}",
-                    token.kind
-                )
-            )
-          ),
-      }
    }
-   
+   fn parse_expression_statement(
+     &mut self,
+   ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+
+    use crate::parser::nodes::StatementNode;
+
+    let expr = self.parse_expression()?;
+
+    Ok(
+        StatementNode::Expression(expr)
+    )
+   }
+
+   fn parse_call_expression(
+     &mut self,
+   ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+
+     let mut expr = self.parse_primary()?;
+
+     while self.matches(TokenKind::LeftParen) {
+
+        expr = self.finish_call(expr)?;
+
+     }
+
+     Ok(expr)
+   }
+
    fn parse_let_statement(
      &mut self,
    ) -> CompilerResult<crate::parser::nodes::StatementNode> {
@@ -237,4 +248,81 @@ impl Parser {
         }
     )
   }
+
+  fn parse_primary(
+    &mut self,
+  ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+
+    use crate::parser::nodes::ExpressionNode;
+
+    let token = self
+        .advance()
+        .ok_or_else(|| CompilerError::parser("Unexpected end of expression"))?
+        .clone();
+
+    match token.kind {
+
+        TokenKind::Identifier => {
+            Ok(ExpressionNode::Identifier(token.lexeme))
+        }
+
+        TokenKind::Integer => {
+            Ok(
+                ExpressionNode::IntegerLiteral(
+                    token.lexeme.parse().unwrap()
+                )
+            )
+        }
+
+        TokenKind::String => {
+            Ok(
+                ExpressionNode::StringLiteral(
+                    token.lexeme
+                )
+            )
+        }
+
+        _ => Err(
+            CompilerError::parser(
+                format!(
+                    "Unexpected token {:?}",
+                    token.kind
+                )
+            )
+        ),
+    }
+  }
+  fn finish_call(
+    &mut self,
+    callee: crate::parser::nodes::ExpressionNode,
+  ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+
+    use crate::parser::nodes::ExpressionNode;
+
+    let mut arguments = Vec::new();
+
+    if !self.matches(TokenKind::RightParen) {
+
+        loop {
+
+            arguments.push(
+                self.parse_expression()?
+            );
+
+            if self.matches(TokenKind::RightParen) {
+                break;
+            }
+
+            self.expect(TokenKind::Comma)?;
+        }
+    }
+
+    Ok(
+        ExpressionNode::Call {
+            callee: Box::new(callee),
+            arguments,
+        }
+    )
+  }
+
 }

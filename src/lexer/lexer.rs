@@ -9,6 +9,7 @@ use crate::lexer::token_kind::TokenKind;
 use crate::lexer::scanners::{
     identifier::IdentifierScanner,
     number::NumberScanner,
+    string::StringScanner,
     operator::OperatorScanner,
 };
 
@@ -37,8 +38,16 @@ impl Lexer {
             if self.cursor.is_eof() {
                 break;
             }
+	    let ch = self.cursor.peek().unwrap();
 
-            let ch = self.cursor.peek().unwrap();
+	    if StringScanner::can_scan(ch) {
+	        tokens.push(
+        	 StringScanner::scan(
+            		&mut self.cursor,
+        	 )?
+    		);
+    		continue;
+	    }
 
             if ch.is_ascii_alphabetic() || ch == '_' {
                 tokens.push(
