@@ -24,7 +24,15 @@ impl Compiler {
         let mut lexer = Lexer::new(&source);
         let tokens = lexer.tokenize()?;
 
-        println!("Generated {} tokens.", tokens.len());
+	println!("Generated {} tokens.", tokens.len());
+
+	println!("==============================");
+	println!("Tokens");
+	println!("==============================");
+
+	for token in &tokens {
+    		println!("{:?} -> '{}'", token.kind, token.lexeme);
+	}
 
         println!("Parsing...");
 

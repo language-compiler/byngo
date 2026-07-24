@@ -3,10 +3,9 @@ use crate::core::result::CompilerResult;
 
 use crate::lexer::token::Token;
 use crate::lexer::token_kind::TokenKind;
-
+use crate::parser::nodes::FunctionNode;
 use crate::parser::cursor::ParserCursor;
 use crate::parser::nodes::ProgramNode;
-
 pub struct Parser {
     cursor: ParserCursor,
 }
@@ -16,6 +15,17 @@ impl Parser {
         Self {
             cursor: ParserCursor::new(tokens),
         }
+    }
+    
+    fn parse_statement(
+       &mut self,
+    ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+
+     Err(
+        CompilerError::parser(
+            "Statements are not implemented yet"
+        )
+     )
     }
 
     pub fn parse(&mut self) -> CompilerResult<ProgramNode> {
@@ -52,7 +62,7 @@ impl Parser {
         BlockNode,
         FunctionNode,
       };
-
+      
       self.expect(TokenKind::Function)?;
 
       let name = self.expect(TokenKind::Identifier)?.lexeme;
@@ -60,17 +70,15 @@ impl Parser {
       self.expect(TokenKind::LeftParen)?;
       self.expect(TokenKind::RightParen)?;
 
-      self.expect(TokenKind::LeftBrace)?;
-      self.expect(TokenKind::RightBrace)?;
+      let body = self.parse_block()?;
 
       Ok(
-        FunctionNode {
-            name,
-            body: BlockNode {
-                statements: Vec::new(),
-            },
-        }
+          FunctionNode {
+        	name,
+        	body,
+          }
       )
+
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -110,4 +118,38 @@ impl Parser {
 
         false
     }
+
+    fn parse_block(
+       &mut self,
+    ) -> CompilerResult<crate::parser::nodes::BlockNode> {
+
+      use crate::parser::nodes::BlockNode;
+
+      self.expect(TokenKind::LeftBrace)?;
+
+      let mut statements = Vec::new();
+
+      while !self.matches(TokenKind::RightBrace) {
+
+        if self.matches(TokenKind::EOF) {
+            return Err(
+                CompilerError::parser(
+                    "Unexpected end of block"
+                )
+            );
+        }
+
+        // Placeholder until we implement statements
+	statements.push(
+    	   self.parse_statement()?
+	);
+      }
+
+      Ok(
+        BlockNode {
+            statements,
+        }
+      )
+    }
+
 }
