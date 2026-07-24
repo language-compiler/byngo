@@ -9,6 +9,7 @@ use crate::lexer::token_kind::TokenKind;
 use crate::lexer::scanners::{
     identifier::IdentifierScanner,
     number::NumberScanner,
+    operator::OperatorScanner,
 };
 
 use crate::source::span::Span;
@@ -56,6 +57,15 @@ impl Lexer {
     		);
     		continue;
 	    }
+
+	    if OperatorScanner::can_scan(ch) {
+    	     tokens.push(
+        	OperatorScanner::scan(
+            	  &mut self.cursor,
+        	)?
+    	     );
+    	     continue;
+	    }	    
 
             if ch.is_ascii_digit() {
                 tokens.push(

@@ -10,6 +10,15 @@ use crate::source::span::Span;
 pub struct OperatorScanner;
 
 impl OperatorScanner {
+    pub fn can_scan(ch: char) -> bool {
+     matches!(
+        ch,
+        '+' | '-' | '*' | '/' | '%' |
+        '=' | '!' | '<' | '>' |
+        '&' | '|' | '.'
+     )
+    }
+
     pub fn scan(cursor: &mut Cursor) -> CompilerResult<Token> {
         let start = cursor.location();
 

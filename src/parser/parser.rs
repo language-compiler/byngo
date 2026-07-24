@@ -21,12 +21,34 @@ impl Parser {
        &mut self,
     ) -> CompilerResult<crate::parser::nodes::StatementNode> {
 
-     Err(
-        CompilerError::parser(
-            "Statements are not implemented yet"
-        )
-     )
-    }
+     match self.peek() {
+
+        Some(token) => {
+
+            match token.kind {
+
+                TokenKind::Let => {
+                    self.parse_let_statement()
+                }
+
+                _ => Err(
+                    CompilerError::parser(
+                        format!(
+                            "Unexpected statement {:?}",
+                            token.kind
+                        )
+                    )
+                ),
+            }
+        }
+
+        None => Err(
+            CompilerError::parser(
+                "Unexpected end of file"
+            )
+        ),
+     }
+    }    
 
     pub fn parse(&mut self) -> CompilerResult<ProgramNode> {
         self.parse_program()
@@ -151,5 +173,68 @@ impl Parser {
         }
       )
     }
+    
+    fn parse_expression(
+       &mut self,
+    ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
 
+    	use crate::parser::nodes::ExpressionNode;
+
+    	let token = self
+        	.advance()
+        	.ok_or_else(|| CompilerError::parser("Unexpected end of expression"))?
+        	.clone();
+
+        match token.kind {
+
+          TokenKind::Identifier => {
+            Ok(ExpressionNode::Identifier(token.lexeme))
+          }
+
+          TokenKind::Integer => {
+            Ok(
+                ExpressionNode::IntegerLiteral(
+                    token.lexeme.parse().unwrap()
+                )
+            )
+          }
+
+          TokenKind::String => {
+            Ok(ExpressionNode::StringLiteral(token.lexeme))
+          }
+
+          _ => Err(
+            CompilerError::parser(
+                format!(
+                    "Unexpected token {:?}",
+                    token.kind
+                )
+            )
+          ),
+      }
+   }
+   
+   fn parse_let_statement(
+     &mut self,
+   ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+
+    use crate::parser::nodes::StatementNode;
+
+    self.expect(TokenKind::Let)?;
+
+    let name =
+        self.expect(TokenKind::Identifier)?
+            .lexeme;
+
+    self.expect(TokenKind::Equal)?;
+
+    let value = self.parse_expression()?;
+
+    Ok(
+        StatementNode::Let {
+            name,
+            value,
+        }
+    )
+  }
 }
