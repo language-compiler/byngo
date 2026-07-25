@@ -1,9 +1,10 @@
+use crate::sir::Printer;
 use crate::semantic::SemanticAnalyzer;
 use crate::core::result::CompilerResult;
 use crate::lexer::lexer::Lexer;
 use crate::parser::Parser;
 use crate::source::SourceReader;
-
+use crate::sir::SirBuilder;
 pub struct Compiler;
 
 impl Compiler {
@@ -45,9 +46,16 @@ impl Compiler {
 	let mut semantic = SemanticAnalyzer::new();
 
 	semantic.analyze(&ast)?;
-        println!("AST:");
+	println!("Generating SIR...");
 
-        println!("{:#?}", ast);
+	let mut builder = SirBuilder::new();
+
+	let sir = builder.build_program(&ast);
+	Printer::print(&sir);
+
+//        println!("AST:");
+
+ //      println!("{:#?}", ast);
 
         println!("Compilation successful.");
 

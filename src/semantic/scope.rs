@@ -23,6 +23,9 @@ impl Scope {
             )
         )
     }
+    pub fn parent(&self) -> Option<ScopeRef> {
+      self.parent.clone()
+    }
 
     pub fn child(parent: ScopeRef) -> ScopeRef {
         Rc::new(

@@ -1,0 +1,221 @@
+use crate::ast::{
+    Program,
+    Function as AstFunction,
+    Block as AstBlock,
+    Statement,
+    Expression,
+    Literal,
+};
+
+use crate::sir::{
+    Module,
+    Function,
+    Block,
+    Instruction,
+    Value,
+};
+#[derive(Debug, Default)]
+pub struct SirBuilder {
+    temp_counter: usize,
+}
+impl SirBuilder {
+    pub fn new() -> Self {
+        Self {
+            temp_counter: 0,
+        }
+    }
+
+    fn temp(&mut self) -> String {
+        let name = format!("%{}", self.temp_counter);
+        self.temp_counter += 1;
+        name
+    }
+    pub fn build_program(
+      &mut self,
+      program: &Program,
+    ) -> Module {
+
+      let mut module =
+        Module::new(program.name.clone());
+
+      for function in &program.functions {
+        module.add_function(
+            self.build_function(function)
+        );
+      }
+
+      module
+    }
+    fn build_function(
+      &mut self,
+      function: &AstFunction,
+    ) -> Function {
+
+       let mut sir_function =
+          Function::new(function.name.clone());
+
+       sir_function.add_block(
+         self.build_block(&function.body)
+       );
+
+       sir_function
+    }
+    fn build_block(
+      &mut self,
+      block: &AstBlock,
+    ) -> Block {
+
+       let mut sir_block =
+         Block::new("entry");
+
+       for statement in &block.statements {
+        self.build_statement(
+            statement,
+            &mut sir_block,
+        );
+       }
+
+       sir_block
+    }
+    fn build_statement(
+      &mut self,
+      statement: &Statement,
+      block: &mut Block,
+    ) {
+      match statement {
+
+      Statement::Let { name, value } => {
+
+        let source =
+            self.build_expression(value, block);
+
+        block.push(
+            Instruction::StoreVariable {
+                name: name.clone(),
+                source,
+            }
+        );
+      }
+
+      Statement::Expression(expr) => {
+
+        self.build_expression(expr, block);
+      }
+
+      Statement::Return(expr) => {
+
+        let value =
+            self.build_expression(expr, block);
+
+        block.push(
+            Instruction::Return {
+                value: Some(value),
+            }
+        );
+      }
+      }
+    }
+    fn build_expression(
+      &mut self,
+      expression: &Expression,
+      block: &mut Block,
+    ) -> String {
+
+     match expression {
+
+        Expression::Literal(Literal::Integer(value)) => {
+
+            let temp = self.temp();
+
+            block.push(
+                Instruction::LoadConst {
+                    destination: temp.clone(),
+                    value: Value::Integer(*value),
+                }
+            );
+
+            temp
+        }
+
+        Expression::Literal(Literal::String(value)) => {
+
+            let temp = self.temp();
+
+            block.push(
+                Instruction::LoadConst {
+                    destination: temp.clone(),
+                    value: Value::String(value.clone()),
+                }
+            );
+
+            temp
+        }
+
+        Expression::Identifier(name) => {
+
+            let temp = self.temp();
+
+            block.push(
+                Instruction::LoadVariable {
+                    destination: temp.clone(),
+                    name: name.clone(),
+                }
+            );
+
+            temp
+        }
+    	Expression::Binary { .. } => {
+    	  todo!("Binary expressions are not implemented yet.")
+	}
+
+	Expression::Unary { .. } => {
+    	  todo!("Unary expressions are not implemented yet.")
+	}
+	Expression::Literal(Literal::Boolean(value)) => {
+
+    	  let destination = self.temp();
+
+    	  block.push(
+            Instruction::LoadConst {
+              destination: destination.clone(),
+              value: Value::Boolean(*value),
+            }
+    	 );
+
+          destination
+	}
+        Expression::Call {
+    	  callee,
+    	  arguments,
+	} => {
+
+    	  let mut args = Vec::new();
+    	  for argument in arguments {
+        	args.push(
+            	  self.build_expression(argument, block)
+        	);
+    	  }
+
+    	  let destination = self.temp();
+
+    	  if let Expression::Identifier(name) = &**callee {
+
+             block.push(
+                Instruction::Call {
+                  destination: Some(destination.clone()),
+                  callee: name.clone(),
+                  arguments: args,
+                }
+             );
+
+             destination
+
+    	  } else {
+
+            panic!("Only identifier calls are currently supported.");
+    	  }
+        
+        }
+     }
+    }
+}

@@ -1,4 +1,4 @@
-use super::scope::ScopeRef;
+use super::scope::{Scope, ScopeRef};
 use super::symbol::{Symbol, SymbolKind};
 
 #[derive(Debug)]
@@ -24,6 +24,24 @@ impl Resolver {
       self.scope
         .borrow_mut()
         .define(symbol)
+    }
+    pub fn enter_scope(&mut self) {
+      let child = Scope::child(self.scope.clone());
+      self.scope = child;
+    }
+    pub fn current_scope(&self) -> ScopeRef {
+      self.scope.clone()
+    }
+    pub fn leave_scope(&mut self) {
+
+       let parent = {
+         let scope = self.scope.borrow();
+         scope.parent()
+       };
+
+       if let Some(parent) = parent {
+         self.scope = parent;
+       }
     }
 
     pub fn define_function(

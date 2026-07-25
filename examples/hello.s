@@ -1,5 +1,6 @@
 program Hello
 
-function main() {}
-
-function main() {}
+function main() {
+    let message = "Hello"
+    print(message)
+}
