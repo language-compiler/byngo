@@ -3,12 +3,18 @@ use crate::core::result::CompilerResult;
 
 use crate::lexer::token::Token;
 use crate::lexer::token_kind::TokenKind;
-use crate::parser::nodes::FunctionNode;
 use crate::parser::cursor::ParserCursor;
-use crate::parser::nodes::ProgramNode;
 pub struct Parser {
     cursor: ParserCursor,
 }
+use crate::ast::{
+    Program,
+    Function,
+    Block,
+    Statement,
+    Expression,
+    Literal,
+};
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
@@ -19,7 +25,7 @@ impl Parser {
     
     fn parse_statement(
       &mut self,
-    ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+    ) -> CompilerResult<Statement> {
 
       match self.peek() {
 
@@ -53,24 +59,22 @@ impl Parser {
 
     fn parse_return_statement(
       &mut self,
-    ) -> CompilerResult<crate::parser::nodes::StatementNode> {
-
-      use crate::parser::nodes::StatementNode;
+    ) -> CompilerResult<Statement> {
 
       self.expect(TokenKind::Return)?;
 
       let value = self.parse_expression()?;
 
       Ok(
-        StatementNode::Return(value)
+        Statement::Return(value)
       )
     }
 
-    pub fn parse(&mut self) -> CompilerResult<ProgramNode> {
+    pub fn parse(&mut self) -> CompilerResult<Program>{
         self.parse_program()
     }
 
-    fn parse_program(&mut self) -> CompilerResult<ProgramNode> {
+    fn parse_program(&mut self) -> CompilerResult<Program> {
 
       self.expect(TokenKind::Program)?;
 
@@ -85,7 +89,7 @@ impl Parser {
       }
 
       Ok(
-        ProgramNode {
+        Program {
             name,
             functions,
         }
@@ -94,12 +98,8 @@ impl Parser {
 
     fn parse_function(
       &mut self,
-    ) -> CompilerResult<crate::parser::nodes::FunctionNode> {
+    ) -> CompilerResult<Function> {
 
-      use crate::parser::nodes::{
-        BlockNode,
-        FunctionNode,
-      };
       
       self.expect(TokenKind::Function)?;
 
@@ -111,7 +111,7 @@ impl Parser {
       let body = self.parse_block()?;
 
       Ok(
-          FunctionNode {
+          Function {
         	name,
         	body,
           }
@@ -159,9 +159,7 @@ impl Parser {
 
     fn parse_block(
        &mut self,
-    ) -> CompilerResult<crate::parser::nodes::BlockNode> {
-
-      use crate::parser::nodes::BlockNode;
+    ) -> CompilerResult<Block> {
 
       self.expect(TokenKind::LeftBrace)?;
 
@@ -184,7 +182,7 @@ impl Parser {
       }
 
       Ok(
-        BlockNode {
+        Block {
             statements,
         }
       )
@@ -192,27 +190,26 @@ impl Parser {
     
    fn parse_expression(
      &mut self,
-   ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+   ) -> CompilerResult<Expression> {
 
      self.parse_call_expression()
 
    }
    fn parse_expression_statement(
      &mut self,
-   ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+   ) -> CompilerResult<Statement> {
 
-    use crate::parser::nodes::StatementNode;
 
     let expr = self.parse_expression()?;
 
     Ok(
-        StatementNode::Expression(expr)
+        Statement::Expression(expr)
     )
    }
 
    fn parse_call_expression(
      &mut self,
-   ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
+   ) -> CompilerResult<Expression> {
 
      let mut expr = self.parse_primary()?;
 
@@ -227,9 +224,8 @@ impl Parser {
 
    fn parse_let_statement(
      &mut self,
-   ) -> CompilerResult<crate::parser::nodes::StatementNode> {
+   ) -> CompilerResult<Statement> {
 
-    use crate::parser::nodes::StatementNode;
 
     self.expect(TokenKind::Let)?;
 
@@ -242,7 +238,7 @@ impl Parser {
     let value = self.parse_expression()?;
 
     Ok(
-        StatementNode::Let {
+        Statement::Let {
             name,
             value,
         }
@@ -251,9 +247,7 @@ impl Parser {
 
   fn parse_primary(
     &mut self,
-  ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
-
-    use crate::parser::nodes::ExpressionNode;
+  ) -> CompilerResult<Expression> {
 
     let token = self
         .advance()
@@ -263,21 +257,23 @@ impl Parser {
     match token.kind {
 
         TokenKind::Identifier => {
-            Ok(ExpressionNode::Identifier(token.lexeme))
+            Ok(Expression::Identifier(token.lexeme))
         }
 
         TokenKind::Integer => {
             Ok(
-                ExpressionNode::IntegerLiteral(
+                Expression::Literal(
+    		  Literal::Integer(
                     token.lexeme.parse().unwrap()
+		  )
                 )
             )
         }
 
         TokenKind::String => {
             Ok(
-                ExpressionNode::StringLiteral(
-                    token.lexeme
+                Expression::Literal(
+		    Literal::String( token.lexeme)
                 )
             )
         }
@@ -285,7 +281,7 @@ impl Parser {
         _ => Err(
             CompilerError::parser(
                 format!(
-                    "Unexpected token {:?}",
+    			 "Unexpected token {:?}",
                     token.kind
                 )
             )
@@ -294,10 +290,8 @@ impl Parser {
   }
   fn finish_call(
     &mut self,
-    callee: crate::parser::nodes::ExpressionNode,
-  ) -> CompilerResult<crate::parser::nodes::ExpressionNode> {
-
-    use crate::parser::nodes::ExpressionNode;
+    callee: Expression,
+  ) -> CompilerResult<Expression> {
 
     let mut arguments = Vec::new();
 
@@ -318,7 +312,7 @@ impl Parser {
     }
 
     Ok(
-        ExpressionNode::Call {
+        Expression::Call {
             callee: Box::new(callee),
             arguments,
         }

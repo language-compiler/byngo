@@ -5,6 +5,8 @@ pub enum Precedence {
     LogicalOr,
     LogicalAnd,
     Equality,
+    Term,
+    Factor,
     Comparison,
     Addition,
     Multiplication,

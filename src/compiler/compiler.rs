@@ -1,3 +1,4 @@
+use crate::semantic::SemanticAnalyzer;
 use crate::core::result::CompilerResult;
 use crate::lexer::lexer::Lexer;
 use crate::parser::Parser;
@@ -39,7 +40,11 @@ impl Compiler {
         let mut parser = Parser::new(tokens);
 
         let ast = parser.parse()?;
+	println!("Running semantic analysis...");
 
+	let mut semantic = SemanticAnalyzer::new();
+
+	semantic.analyze(&ast)?;
         println!("AST:");
 
         println!("{:#?}", ast);

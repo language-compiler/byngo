@@ -1,7 +1,5 @@
 program Hello
 
-function main() {
+function main() {}
 
-    print("Hello")
-
-}
+function main() {}
