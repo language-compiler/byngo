@@ -5,6 +5,8 @@ use crate::ast::{
     Statement,
     Expression,
     Literal,
+    BinaryOperator,
+    UnaryOperator,
 };
 
 use crate::sir::{
@@ -164,13 +166,93 @@ impl SirBuilder {
 
             temp
         }
-    	Expression::Binary { .. } => {
-    	  todo!("Binary expressions are not implemented yet.")
+	Expression::Binary {
+      	  left,
+      	  operator,
+      	  right,
+    	} => {
+
+      	  let left_value =
+        	self.build_expression(left, block);
+
+      	  let right_value =
+        	self.build_expression(right, block);
+
+      	  let destination = self.temp();
+
+      	  let instruction = match operator {
+
+        	BinaryOperator::Add =>
+            	  Instruction::Add {
+                	destination: destination.clone(),
+                	left: left_value,
+                	right: right_value,
+            	  },
+
+        	BinaryOperator::Subtract =>
+            	  Instruction::Subtract {
+                	destination: destination.clone(),
+                	left: left_value,
+                	right: right_value,
+            	  },
+
+        	BinaryOperator::Multiply =>
+            	  Instruction::Multiply {
+                	destination: destination.clone(),
+                	left: left_value,
+                	right: right_value,
+            	  },
+
+        	BinaryOperator::Divide =>
+            	  Instruction::Divide {
+                	destination: destination.clone(),
+                	left: left_value,
+                	right: right_value,
+            	  },
+
+        	BinaryOperator::Equal =>
+             	  Instruction::Equal {
+                	destination: destination.clone(),
+                	left: left_value,
+                	right: right_value,
+             	  },
+    	    };
+
+    	    block.push(instruction);
+
+     	    destination
+	}	
+
+	Expression::Unary {
+    	   operator,
+    	   operand,
+	} => {
+
+    	  let value =
+        	self.build_expression(operand, block);
+
+    	  let destination = self.temp();
+
+    	  match operator {
+
+           UnaryOperator::Not => {
+
+            block.push(
+                Instruction::Not {
+                    destination: destination.clone(),
+                    operand: value,
+                }
+            );
+
+            destination
+           }
+
+           UnaryOperator::Negate => {
+            todo!("Negate lowering not implemented yet.")
+           }
+    	  }
 	}
 
-	Expression::Unary { .. } => {
-    	  todo!("Unary expressions are not implemented yet.")
-	}
 	Expression::Literal(Literal::Boolean(value)) => {
 
     	  let destination = self.temp();

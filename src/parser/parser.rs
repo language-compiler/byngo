@@ -14,7 +14,11 @@ use crate::ast::{
     Statement,
     Expression,
     Literal,
+    BinaryOperator,
+    UnaryOperator,
 };
+
+use crate::parser::precedence::Precedence;
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
@@ -187,14 +191,16 @@ impl Parser {
         }
       )
     }
-    
+   
    fn parse_expression(
      &mut self,
    ) -> CompilerResult<Expression> {
 
-     self.parse_call_expression()
-
+     self.parse_binary_expression(
+        Precedence::Lowest
+     )
    }
+ 
    fn parse_expression_statement(
      &mut self,
    ) -> CompilerResult<Statement> {
@@ -207,6 +213,37 @@ impl Parser {
     )
    }
 
+   fn parse_unary(
+     &mut self,
+   ) -> CompilerResult<Expression> {
+
+    if self.matches(TokenKind::Minus) {
+
+        let operand = self.parse_unary()?;
+
+        return Ok(
+            Expression::Unary {
+                operator: UnaryOperator::Negate,
+                operand: Box::new(operand),
+            }
+        );
+    }
+
+    if self.matches(TokenKind::Bang) {
+
+        let operand = self.parse_unary()?;
+
+        return Ok(
+            Expression::Unary {
+                operator: UnaryOperator::Not,
+                operand: Box::new(operand),
+            }
+        );
+    }
+
+    self.parse_call_expression()
+   }
+ 
    fn parse_call_expression(
      &mut self,
    ) -> CompilerResult<Expression> {
@@ -317,6 +354,80 @@ impl Parser {
             arguments,
         }
     )
+  }
+
+  fn current_precedence(&self) -> Precedence {
+
+    match self.peek() {
+
+        Some(token) => {
+
+            match token.kind {
+
+                TokenKind::Plus
+                | TokenKind::Minus
+                    => Precedence::Addition,
+
+                TokenKind::Star
+                | TokenKind::Slash
+                    => Precedence::Multiplication,
+
+                TokenKind::EqualEqual
+                    => Precedence::Equality,
+
+                _ => Precedence::Lowest,
+            }
+        }
+
+        None => Precedence::Lowest,
+    }
+  }
+  fn parse_binary_expression(
+    &mut self,
+    precedence: Precedence,
+  ) -> CompilerResult<Expression> {
+
+    let mut left = self.parse_unary()?;
+
+    while self.current_precedence() > precedence {
+
+        let operator =
+            self.advance().unwrap().kind.clone();
+
+        let right =
+            self.parse_binary_expression(
+                self.current_precedence()
+            )?;
+
+        left = Expression::Binary {
+
+            left: Box::new(left),
+
+            operator: match operator {
+
+                TokenKind::Plus =>
+                    BinaryOperator::Add,
+
+                TokenKind::Minus =>
+                    BinaryOperator::Subtract,
+
+                TokenKind::Star =>
+                    BinaryOperator::Multiply,
+
+                TokenKind::Slash =>
+                    BinaryOperator::Divide,
+
+                TokenKind::EqualEqual =>
+                    BinaryOperator::Equal,
+
+                _ => unreachable!(),
+            },
+
+            right: Box::new(right),
+        };
+    }
+
+    Ok(left)
   }
 
 }
