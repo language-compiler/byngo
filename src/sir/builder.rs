@@ -19,11 +19,13 @@ use crate::sir::{
 #[derive(Debug, Default)]
 pub struct SirBuilder {
     temp_counter: usize,
+    block_counter: usize,
 }
 impl SirBuilder {
     pub fn new() -> Self {
         Self {
             temp_counter: 0,
+	    block_counter: 0,
         }
     }
 
@@ -31,6 +33,19 @@ impl SirBuilder {
         let name = format!("%{}", self.temp_counter);
         self.temp_counter += 1;
         name
+    }
+
+    fn block_name(
+      &mut self,
+      prefix: &str,
+    ) -> String {
+
+      let name =
+        format!("{}{}", prefix, self.block_counter);
+
+      self.block_counter += 1;
+
+      name
     }
     pub fn build_program(
       &mut self,
@@ -48,41 +63,37 @@ impl SirBuilder {
 
       module
     }
+
     fn build_function(
       &mut self,
       function: &AstFunction,
     ) -> Function {
 
-       let mut sir_function =
-          Function::new(function.name.clone());
+      let mut sir_function =
+        Function::new(function.name.clone());
 
-       sir_function.add_block(
-         self.build_block(&function.body)
-       );
+      let mut entry =
+        Block::new("entry");
 
-       sir_function
-    }
-    fn build_block(
-      &mut self,
-      block: &AstBlock,
-    ) -> Block {
+      for statement in &function.body.statements {
 
-       let mut sir_block =
-         Block::new("entry");
-
-       for statement in &block.statements {
         self.build_statement(
             statement,
-            &mut sir_block,
+            &mut entry,
+            &mut sir_function,
         );
-       }
+      }
 
-       sir_block
+      sir_function.add_block(entry);
+
+      sir_function
     }
+
     fn build_statement(
       &mut self,
       statement: &Statement,
       block: &mut Block,
+      function: &mut Function,
     ) {
       match statement {
 
@@ -115,6 +126,26 @@ impl SirBuilder {
             }
         );
       }
+      Statement::If { .. } => {
+    	todo!("SIR lowering for if")
+      }
+
+      Statement::While { .. } => {
+    	todo!("SIR lowering for while")
+      }
+
+      Statement::Loop { .. } => {
+    	todo!("SIR lowering for loop")
+      }
+
+      Statement::Break => {
+    	todo!("SIR lowering for break")
+      }
+
+      Statement::Continue => {
+    	todo!("SIR lowering for continue")
+      }
+
       }
     }
     fn build_expression(

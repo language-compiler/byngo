@@ -4,8 +4,9 @@ function main() {
 
     let a = 10
     let b = 20
+    let c = 30
 
-    let c = a + b
+    let x = (a + b) * c
 
-    print(c)
+    print(x)
 }

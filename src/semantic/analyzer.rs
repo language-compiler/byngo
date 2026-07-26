@@ -161,6 +161,37 @@ impl SemanticAnalyzer {
 
     	   self.visit_expression(expr)?;
 	}
+        Statement::If {
+    		condition,
+    		then_block,
+    		else_block,
+	} => {
+    		self.visit_expression(condition)?;
+    		self.visit_block(then_block)?;
+
+    		if let Some(block) = else_block {
+        		self.visit_block(block)?;
+    		}
+	}
+
+	Statement::While {
+    		condition,
+    		body,
+	} => {
+    		self.visit_expression(condition)?;
+    		self.visit_block(body)?;
+	}
+
+	Statement::Loop {
+    		body,
+	} => {
+    		self.visit_block(body)?;
+	}
+
+	Statement::Break => {}
+
+	Statement::Continue => {}
+
       }
 
       Ok(())

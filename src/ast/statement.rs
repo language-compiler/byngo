@@ -1,4 +1,7 @@
-use crate::ast::Expression;
+use crate::ast::{
+    Expression,
+    Block,
+};
 
 #[derive(Debug, Clone)]
 pub enum Statement {
@@ -11,4 +14,23 @@ pub enum Statement {
     Return(Expression),
 
     Expression(Expression),
+
+    If {
+        condition: Expression,
+        then_block: Block,
+        else_block: Option<Block>,
+    },
+
+    While {
+        condition: Expression,
+        body: Block,
+    },
+
+    Loop {
+        body: Block,
+    },
+
+    Break,
+
+    Continue,
 }

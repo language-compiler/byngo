@@ -44,6 +44,25 @@ impl Parser {
                 TokenKind::Return => {
                     self.parse_return_statement()
                 }
+		TokenKind::If => {
+    			self.parse_if_statement()
+		}
+
+		TokenKind::While => {
+    			self.parse_while_statement()
+		}
+
+		TokenKind::Break => {
+    			self.advance();
+    			Ok(Statement::Break)
+		}
+		
+		TokenKind::Loop => self.parse_loop_statement(),
+
+		TokenKind::Continue => {
+    			self.advance();
+    			Ok(Statement::Continue)
+		}
 
                 _ => {
                     self.parse_expression_statement()
@@ -71,6 +90,97 @@ impl Parser {
 
       Ok(
         Statement::Return(value)
+      )
+    }
+
+    fn parse_break_statement(
+      &mut self,
+    ) -> CompilerResult<Statement> {
+
+      self.expect(TokenKind::Break)?;
+
+      Ok(Statement::Break)
+    }
+
+    fn parse_continue_statement(
+       &mut self,
+    ) -> CompilerResult<Statement> {
+
+       self.expect(TokenKind::Continue)?;
+
+       Ok(Statement::Continue)
+    }
+
+    fn parse_loop_statement(
+      &mut self,
+    ) -> CompilerResult<Statement> {
+
+      self.expect(TokenKind::Loop)?;
+
+      let body = self.parse_block()?;
+
+      Ok(
+        Statement::Loop {
+            body,
+        }
+      )
+    }
+
+    fn parse_while_statement(
+      &mut self,
+    ) -> CompilerResult<Statement> {
+
+      self.expect(TokenKind::While)?;
+
+      let condition =
+        self.parse_expression()?;
+
+      let body =
+        self.parse_block()?;
+
+      Ok(
+        Statement::While {
+            condition,
+            body,
+        }
+      )
+    }
+
+    fn parse_if_statement(
+      &mut self,
+    ) -> CompilerResult<Statement> {
+
+      self.expect(TokenKind::If)?;
+
+      let condition =
+        self.parse_expression()?;
+
+      let then_block =
+        self.parse_block()?;
+
+      let else_block =
+        if self.matches(TokenKind::Else) {
+
+            Some(
+                self.parse_block()?
+            )
+
+        } else {
+
+            None
+
+        };
+
+      Ok(
+        Statement::If {
+
+            condition,
+
+            then_block,
+
+            else_block,
+
+        }
       )
     }
 
@@ -315,6 +425,14 @@ impl Parser {
             )
         }
 
+	TokenKind::LeftParen => {
+
+    	    let expression = self.parse_expression()?;
+
+    	    self.expect(TokenKind::RightParen)?;
+
+    	    Ok(expression)
+	}
         _ => Err(
             CompilerError::parser(
                 format!(
