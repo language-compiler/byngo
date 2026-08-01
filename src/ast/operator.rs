@@ -4,7 +4,18 @@ pub enum BinaryOperator {
     Subtract,
     Multiply,
     Divide,
+
     Equal,
+    NotEqual,
+
+    Less,
+    LessEqual,
+
+    Greater,
+    GreaterEqual,
+
+    And,
+    Or,
 }
 
 #[derive(Debug, Clone)]

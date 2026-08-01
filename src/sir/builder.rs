@@ -222,23 +222,85 @@ impl SirBuilder {
     // body generation comes next
       }
 
-      Statement::While { .. } => {
-    	todo!("SIR lowering for while")
-      }
+      Statement::While {
 
-      Statement::Loop { .. } => {
-    	todo!("SIR lowering for loop")
-      }
+        condition,
 
-      Statement::Break => {
-    	todo!("SIR lowering for break")
-      }
+        body,
 
-      Statement::Continue => {
-    	todo!("SIR lowering for continue")
-      }
+      } => {
 
-      }
+        let cond_name =
+          self.block_name("while_cond");
+
+        let body_name =
+          self.block_name("while_body");
+
+        let exit_name =
+          self.block_name("while_exit");
+
+        block.push(
+          Instruction::Jump {
+            target: cond_name.clone(),
+          }
+        );
+
+        let mut cond_block =
+          Block::new(cond_name.clone());
+
+        let condition_value =
+          self.build_expression(
+            condition,
+            &mut cond_block,
+          );
+
+        cond_block.push(
+          Instruction::Branch {
+            condition: condition_value,
+            then_block: body_name.clone(),
+            else_block: exit_name.clone(),
+          }
+        );
+
+        function.add_block(cond_block);
+
+        let mut body_block =
+          Block::new(body_name.clone());
+
+        for statement in &body.statements {
+
+          self.build_statement(
+            statement,
+            &mut body_block,
+            function,
+          );
+        }
+
+        body_block.push(
+          Instruction::Jump {
+            target: cond_name.clone(),
+          }
+        );
+
+        function.add_block(body_block);
+
+        let exit_block =
+          Block::new(exit_name);
+
+        function.add_block(exit_block);
+        }
+        Statement::Loop { .. } => {
+    		todo!("SIR lowering for loop")
+	}
+
+	Statement::Break => {
+    		todo!("SIR lowering for break")
+	}
+
+	Statement::Continue => {
+    		todo!("SIR lowering for continue")
+	}
+     }
     }
     fn build_expression(
       &mut self,
@@ -332,6 +394,55 @@ impl SirBuilder {
                 	left: left_value,
                 	right: right_value,
             	  },
+		
+		BinaryOperator::NotEqual =>
+    		  Instruction::NotEqual {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::Less =>
+    		  Instruction::Less {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::LessEqual =>
+    		  Instruction::LessEqual {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::Greater =>
+    		  Instruction::Greater {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::GreaterEqual =>
+    		  Instruction::GreaterEqual {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::And =>
+    		  Instruction::And {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
+
+		BinaryOperator::Or =>
+    		  Instruction::Or {
+        		destination: destination.clone(),
+        		left: left_value,
+        		right: right_value,
+    		},
 
         	BinaryOperator::Equal =>
              	  Instruction::Equal {
@@ -419,7 +530,9 @@ impl SirBuilder {
 
             panic!("Only identifier calls are currently supported.");
     	  }
-        
+          //        _ => {
+          //  		todo!("SIR lowering for this binary operator is not implemented yet")
+	  //}
         }
      }
     }

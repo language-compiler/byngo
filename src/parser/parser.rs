@@ -433,6 +433,22 @@ impl Parser {
 
     	    Ok(expression)
 	}
+	       
+	TokenKind::True => {
+          Ok(
+        	Expression::Literal(
+            	  Literal::Boolean(true)
+        	)
+    	  )
+	}
+
+	TokenKind::False => {
+           Ok(
+             Expression::Literal(
+               Literal::Boolean(false)
+             )
+    	   )
+	}
         _ => Err(
             CompilerError::parser(
                 format!(
@@ -478,26 +494,39 @@ impl Parser {
 
     match self.peek() {
 
-        Some(token) => {
+      Some(token) => {
 
-            match token.kind {
+       	match token.kind {
 
-                TokenKind::Plus
-                | TokenKind::Minus
-                    => Precedence::Addition,
+    	  TokenKind::Or =>
+        	Precedence::LogicalOr,
 
-                TokenKind::Star
-                | TokenKind::Slash
-                    => Precedence::Multiplication,
+    	  TokenKind::And =>
+        	Precedence::LogicalAnd,
 
-                TokenKind::EqualEqual
-                    => Precedence::Equality,
+    	  TokenKind::EqualEqual
+    	  | TokenKind::BangEqual =>
+        	Precedence::Equality,
 
-                _ => Precedence::Lowest,
-            }
-        }
+    	  TokenKind::Less
+    	  | TokenKind::LessEqual
+    	  | TokenKind::Greater
+    	  | TokenKind::GreaterEqual =>
+        	Precedence::Comparison,
 
-        None => Precedence::Lowest,
+    	  TokenKind::Plus
+    	  | TokenKind::Minus =>
+        	Precedence::Addition,
+
+    	  TokenKind::Star
+    	  | TokenKind::Slash
+    	  | TokenKind::Percent =>
+        	Precedence::Multiplication,
+
+    	  _ => Precedence::Lowest,
+	}
+     }
+    None => Precedence::Lowest,
     }
   }
   fn parse_binary_expression(
@@ -537,6 +566,27 @@ impl Parser {
 
                 TokenKind::EqualEqual =>
                     BinaryOperator::Equal,
+		TokenKind::BangEqual =>
+    			BinaryOperator::NotEqual,
+
+		TokenKind::Less =>
+    			BinaryOperator::Less,
+
+		TokenKind::LessEqual =>
+    			BinaryOperator::LessEqual,
+
+		TokenKind::Greater =>
+    			BinaryOperator::Greater,
+
+		TokenKind::GreaterEqual =>
+    			BinaryOperator::GreaterEqual,
+
+		TokenKind::And =>
+    			BinaryOperator::And,
+
+		TokenKind::Or =>
+    			BinaryOperator::Or,
+
 
                 _ => unreachable!(),
             },
