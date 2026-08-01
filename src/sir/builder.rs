@@ -302,9 +302,46 @@ impl SirBuilder {
 
         function.add_block(exit_block);
         }
-        Statement::Loop { .. } => {
-    		todo!("SIR lowering for loop")
-	}
+
+        Statement::Loop { body } => {
+
+          let loop_name =
+               self.block_name("loop_body");
+
+          let exit_name =
+              self.block_name("loop_exit");
+
+          block.push(
+             Instruction::Jump {
+                 target: loop_name.clone(),
+             }
+          );
+
+          let mut loop_block =
+               Block::new(loop_name.clone());
+
+          for statement in &body.statements {
+
+            self.build_statement(
+               statement,
+               &mut loop_block,
+               function,
+            );
+          }
+
+          loop_block.push(
+            Instruction::Jump {
+               target: loop_name.clone(),
+            }
+          );
+
+          function.add_block(loop_block);
+
+          let exit_block =
+            Block::new(exit_name);
+
+          function.add_block(exit_block);
+        }
 
 	Statement::Break => {
     		todo!("SIR lowering for break")
