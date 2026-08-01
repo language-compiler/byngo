@@ -47,6 +47,16 @@ impl SirBuilder {
 
       name
     }
+    fn new_block(
+      &mut self,
+      prefix: &str,
+    ) -> Block {
+
+      Block::new(
+        self.block_name(prefix)
+      )
+    }
+
     pub fn build_program(
       &mut self,
       program: &Program,
@@ -126,8 +136,90 @@ impl SirBuilder {
             }
         );
       }
-      Statement::If { .. } => {
-    	todo!("SIR lowering for if")
+      Statement::If {
+
+        condition,
+
+        then_block,
+
+        else_block,
+
+      } => {
+
+      let condition_value =
+        self.build_expression(
+            condition,
+            block,
+        );
+
+      let mut then_sir =
+        self.new_block("then");
+
+      let mut merge_sir =
+        self.new_block("merge");
+
+      let else_name =
+        if else_block.is_some() {
+
+            self.block_name("else")
+
+        } else {
+
+            merge_sir.name.clone()
+
+        };
+
+      block.push(
+        Instruction::Branch {
+
+            condition: condition_value,
+
+            then_block: then_sir.name.clone(),
+
+            else_block: else_name.clone(),
+        }
+      );
+      for statement in &then_block.statements {
+
+    	     self.build_statement(
+        	statement,
+        	&mut then_sir,
+        	function,
+       	     );
+      }
+
+      then_sir.push(
+    	   Instruction::Jump {
+        	target: merge_sir.name.clone(),
+    	   }
+      );
+
+      function.add_block(then_sir);
+
+      if let Some(else_body) = else_block {
+
+    	let mut else_sir =
+           Block::new(else_name.clone());
+
+    	for statement in &else_body.statements {
+
+           self.build_statement(
+            statement,
+            &mut else_sir,
+            function,
+           );
+    	}
+
+    	else_sir.push(
+          Instruction::Jump {
+            target: merge_sir.name.clone(),
+          }
+    	);
+
+    	function.add_block(else_sir);
+      }
+        function.add_block(merge_sir);
+    // body generation comes next
       }
 
       Statement::While { .. } => {
