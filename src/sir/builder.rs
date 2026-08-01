@@ -119,6 +119,19 @@ impl SirBuilder {
             }
         );
       }
+      
+      Statement::Assign { name, value } => {
+
+       let source =
+           self.build_expression(value, block);
+
+        block.push(
+          Instruction::StoreVariable {
+            name: name.clone(),
+            source,
+          }
+        );
+      }
 
       Statement::Expression(expr) => {
 

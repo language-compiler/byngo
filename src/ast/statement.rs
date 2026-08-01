@@ -11,6 +11,11 @@ pub enum Statement {
         value: Expression,
     },
 
+    Assign {
+    name: String,
+    value: Expression,
+    },
+
     Return(Expression),
 
     Expression(Expression),

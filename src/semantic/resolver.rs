@@ -66,7 +66,19 @@ impl Resolver {
         self.scope
             .borrow()
             .resolve(name)
+    }   
+    pub fn resolve_variable(
+      &self,
+      name: &str,
+    ) -> Result<(), String> {
+
+      if self.resolve(name).is_some() {
+        Ok(())
+      } else {
+        Err(format!("Undefined variable '{}'", name))
+      }
     }
+
     pub fn define_builtin(
       &mut self,
       name: impl Into<String>,

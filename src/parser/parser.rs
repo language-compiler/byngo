@@ -63,10 +63,26 @@ impl Parser {
     			self.advance();
     			Ok(Statement::Continue)
 		}
-
                 _ => {
-                    self.parse_expression_statement()
-                }
+
+    		  if let Some(token) = self.peek() {
+
+        	   if token.kind == TokenKind::Identifier {
+
+            	    if let Some(next) = self.cursor.peek_next() {
+
+                	if next.kind == TokenKind::Equal {
+
+                    	  return self.parse_assign_statement();
+
+                	}
+            	     }
+        	    }
+    		   }
+
+    		   self.parse_expression_statement()
+		}
+
             }
         }
 
@@ -142,6 +158,26 @@ impl Parser {
         Statement::While {
             condition,
             body,
+        }
+      )
+    }
+    
+    fn parse_assign_statement(
+    &mut self,
+    ) -> CompilerResult<Statement> {
+
+      let name =
+        self.expect(TokenKind::Identifier)?
+            .lexeme;
+
+      self.expect(TokenKind::Equal)?;
+
+      let value = self.parse_expression()?;
+
+      Ok(
+        Statement::Assign {
+            name,
+            value,
         }
       )
     }

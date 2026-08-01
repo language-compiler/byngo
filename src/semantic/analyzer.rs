@@ -145,55 +145,73 @@ impl SemanticAnalyzer {
     ) -> CompilerResult<()> {
 
       match statement {
-        Statement::Let {
-    	  name,
-    	  value,
-        } => {
+
+        Statement::Let { name, value } => {
+
           self.resolver
             .define_variable(name.clone())
             .map_err(CompilerError::semantic)?;
-    	  self.visit_expression(value)?;
-	}
-	Statement::Return(expr) => {
-	    self.visit_expression(expr)?;
-	}
-	Statement::Expression(expr) => {
 
-    	   self.visit_expression(expr)?;
-	}
+          self.visit_expression(value)?;
+        }
+
+        Statement::Assign { name, value } => {
+
+          self.resolver
+            .resolve_variable(name)
+            .map_err(CompilerError::semantic)?;
+
+          self.visit_expression(value)?;
+        }
+
+        Statement::Return(expr) => {
+
+            self.visit_expression(expr)?;
+        }
+
+        Statement::Expression(expr) => {
+
+           self.visit_expression(expr)?;
+        }
+
         Statement::If {
-    		condition,
-    		then_block,
-    		else_block,
-	} => {
-    		self.visit_expression(condition)?;
-    		self.visit_block(then_block)?;
+                condition,
+                then_block,
+                else_block,
+        } => {
 
-    		if let Some(block) = else_block {
-        		self.visit_block(block)?;
-    		}
-	}
+                self.visit_expression(condition)?;
+                self.visit_block(then_block)?;
 
-	Statement::While {
-    		condition,
-    		body,
-	} => {
-    		self.visit_expression(condition)?;
-    		self.visit_block(body)?;
-	}
+                if let Some(block) = else_block {
+                        self.visit_block(block)?;
+                }
+        }
 
-	Statement::Loop {
-    		body,
-	} => {
-    		self.visit_block(body)?;
-	}
+        Statement::While {
+                condition,
+                body,
+        } => {
 
-	Statement::Break => {}
+                self.visit_expression(condition)?;
+                self.visit_block(body)?;
+        }
 
-	Statement::Continue => {}
+        Statement::Loop {
+                body,
+        } => {
 
+                self.visit_block(body)?;
+        }
+
+        Statement::Break => {}
+
+        Statement::Continue => {}
       }
 
-      Ok(())
+          Ok(())
+      }
     }
-}
+
+//}
+ 
