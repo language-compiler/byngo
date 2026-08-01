@@ -1,3 +1,4 @@
+mod runtime;
 mod cli;
 mod compiler;
 mod core;

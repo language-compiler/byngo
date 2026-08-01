@@ -259,12 +259,19 @@ impl SirBuilder {
 
         let exit_name =
           self.block_name("while_exit");
-
+        
         block.push(
           Instruction::Jump {
             target: cond_name.clone(),
-          }
-        );
+            }
+          );         
+	self.loop_stack.push(
+    		LoopContext {
+        		continue_target: cond_name.clone(),
+        		break_target: exit_name.clone(),
+    		}
+	);
+
 
         let mut cond_block =
           Block::new(cond_name.clone());
@@ -309,6 +316,8 @@ impl SirBuilder {
           Block::new(exit_name);
 
         function.add_block(exit_block);
+
+	self.loop_stack.pop();
         }
 
         Statement::Loop { body } => {
