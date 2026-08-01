@@ -16,16 +16,24 @@ use crate::sir::{
     Instruction,
     Value,
 };
-#[derive(Debug, Default)]
+
 pub struct SirBuilder {
     temp_counter: usize,
     block_counter: usize,
+    loop_stack: Vec<LoopContext>,
+}
+
+#[derive(Debug, Clone)]
+struct LoopContext {
+    continue_target: String,
+    break_target: String,
 }
 impl SirBuilder {
     pub fn new() -> Self {
         Self {
             temp_counter: 0,
 	    block_counter: 0,
+	    loop_stack: Vec::new(),
         }
     }
 
@@ -316,6 +324,13 @@ impl SirBuilder {
                  target: loop_name.clone(),
              }
           );
+	  
+	  self.loop_stack.push(
+                LoopContext {
+            	  continue_target: loop_name.clone(),
+            	  break_target: exit_name.clone(),
+        	}
+    	  );
 
           let mut loop_block =
                Block::new(loop_name.clone());
@@ -341,15 +356,41 @@ impl SirBuilder {
             Block::new(exit_name);
 
           function.add_block(exit_block);
+          self.loop_stack.pop();
         }
 
 	Statement::Break => {
-    		todo!("SIR lowering for break")
+
+        let target =
+           self.loop_stack
+            .last()
+            .expect("break used outside loop")
+            .break_target
+            .clone();
+
+    	   block.push(
+        	Instruction::Jump {
+            		target,
+        	}
+    	   );
+	}
+        
+	Statement::Continue => {
+
+        let target =
+          self.loop_stack
+            .last()
+            .expect("continue used outside loop")
+            .continue_target
+            .clone();
+
+    	   block.push(
+        	Instruction::Jump {
+           	 target,
+        	}
+    	   );
 	}
 
-	Statement::Continue => {
-    		todo!("SIR lowering for continue")
-	}
      }
     }
     fn build_expression(
