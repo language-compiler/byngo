@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::sir::{Module, Function, Block, Instruction, Value};
+use crate::sir::{Block, Function, Instruction, Module, Value};
 
 pub struct Interpreter {
     variables: HashMap<String, Value>,
@@ -8,20 +8,14 @@ pub struct Interpreter {
 }
 
 impl Interpreter {
-
     pub fn new() -> Self {
-
         Self {
             variables: HashMap::new(),
             temporaries: HashMap::new(),
         }
     }
 
-    pub fn run_module(
-        &mut self,
-        module: &Module,
-    ) {
-
+    pub fn run_module(&mut self, module: &Module) {
         let main = module
             .functions
             .iter()
@@ -31,60 +25,161 @@ impl Interpreter {
         self.run_function(main);
     }
 
-    fn run_function(
-        &mut self,
-        function: &Function,
-    ) {
+    fn run_function(&mut self, function: &Function) {
 
-        let entry = function
+      let mut current = String::from("entry");
+
+      loop {
+
+        let block = function
             .blocks
             .iter()
-            .find(|b| b.name == "entry")
-            .expect("entry block not found");
+            .find(|b| b.name == current)
+            .expect("block not found");
 
-        self.run_block(entry);
+        let next = self.run_block(block);
+
+        match next {
+
+            Some(target) => {
+                current = target;
+            }
+
+            None => {
+                break;
+            }
+        }
+      }
     }
 
-    fn run_block(
-        &mut self,
-        block: &Block,
-    ) {
-
+    fn run_block(&mut self, block: &Block) -> Option<String> {
         for instruction in &block.instructions {
-
             match instruction {
-
-                Instruction::LoadConst {
-                    destination,
-                    value,
-                } => {
-
-                    self.temporaries.insert(
-                        destination.clone(),
-                        value.clone(),
-                    );
+                Instruction::LoadConst { destination, value } => {
+                    self.temporaries
+                        .insert(destination.clone(), value.clone());
                 }
 
-                Instruction::StoreVariable {
-                    name,
-                    source,
-                } => {
+                Instruction::LoadVariable { destination, name } => {
+                    let value = self
+                        .variables
+                        .get(name)
+                        .expect("variable not found")
+                        .clone();
 
-                    let value = self.temporaries
+                    self.temporaries.insert(destination.clone(), value);
+                }
+
+                Instruction::StoreVariable { name, source } => {
+                    let value = self
+                        .temporaries
                         .get(source)
                         .expect("temporary not found")
                         .clone();
 
-                    self.variables.insert(
-                        name.clone(),
-                        value,
-                    );
+                    self.variables.insert(name.clone(), value);
                 }
 
-                _ => {
-                    println!("Skipping instruction: {:?}", instruction);
+                Instruction::Add {
+                    destination,
+                    left,
+                    right,
+                } => {
+                    let a = self.get_int(left);
+                    let b = self.get_int(right);
+
+                    self.temporaries
+                        .insert(destination.clone(), Value::Integer(a + b));
+                }
+
+                Instruction::Equal {
+                    destination,
+                    left,
+                    right,
+                } => {
+                    let a = self.get_int(left);
+                    let b = self.get_int(right);
+
+                    self.temporaries
+                        .insert(destination.clone(), Value::Boolean(a == b));
+                }
+
+                Instruction::Less {
+                    destination,
+                    left,
+                    right,
+                } => {
+                    let a = self.get_int(left);
+                    let b = self.get_int(right);
+
+                    self.temporaries
+                        .insert(destination.clone(), Value::Boolean(a < b));
+                }
+
+                Instruction::Jump { target } => {
+                    return Some(target.clone());
+                }
+
+                Instruction::Branch {
+                    condition,
+                    then_block,
+                    else_block,
+                } => {
+                    let cond = self.get_bool(condition);
+
+                    if cond {
+                        return Some(then_block.clone());
+                    } else {
+                        return Some(else_block.clone());
+                    }
+                }
+
+                Instruction::Call {
+                    callee, arguments, ..
+                } => {
+                    if callee == "print" {
+                        let value = self
+                            .temporaries
+                            .get(&arguments[0])
+                            .expect("print argument missing");
+
+                        println!("{}", self.display_value(value));
+                    }
+                }
+
+                Instruction::Return { .. } => {
+                    return None;
+                }
+
+                other => {
+                    println!("Skipping instruction: {:?}", other);
                 }
             }
+        }
+
+        None
+    }
+
+    fn get_int(&self, name: &str) -> i64 {
+        match self.temporaries.get(name).expect("integer temporary missing") {
+            Value::Integer(v) => *v,
+            other => panic!("expected integer, found {:?}", other),
+        }
+    }
+
+    fn get_bool(&self, name: &str) -> bool {
+        match self.temporaries.get(name).expect("boolean temporary missing") {
+            Value::Boolean(v) => *v,
+            other => panic!("expected boolean, found {:?}", other),
+        }
+    }
+
+    fn display_value(&self, value: &Value) -> String {
+        match value {
+            Value::Integer(v) => v.to_string(),
+            Value::Boolean(v) => v.to_string(),
+            Value::String(v) => v.clone(),
+            other => format!("{:?}", other),
         }
     }
 }

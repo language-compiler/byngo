@@ -93,6 +93,8 @@ impl SirBuilder {
       let mut entry =
         Block::new("entry");
 
+      sir_function.add_block(entry.clone());
+
       for statement in &function.body.statements {
 
         self.build_statement(
@@ -102,8 +104,8 @@ impl SirBuilder {
         );
       }
 
-      sir_function.add_block(entry);
-
+//    sir_function.add_block(entry);
+      sir_function.blocks[0] = entry;
       sir_function
     }
 
@@ -264,7 +266,7 @@ impl SirBuilder {
           Instruction::Jump {
             target: cond_name.clone(),
             }
-          );         
+        );         
 	self.loop_stack.push(
     		LoopContext {
         		continue_target: cond_name.clone(),

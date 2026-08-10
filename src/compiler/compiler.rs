@@ -51,6 +51,12 @@ impl Compiler {
 	let mut builder = SirBuilder::new();
 
 	let sir = builder.build_program(&ast);
+	
+	println!("Executing program...");
+
+	let mut interpreter = crate::runtime::Interpreter::new();
+	interpreter.run_module(&sir);
+
 	Printer::print(&sir);
 
 //        println!("AST:");

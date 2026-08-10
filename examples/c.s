@@ -2,21 +2,20 @@ program SumTest
 
 function main() {
 
-let sum = 0
-let i = 0
+    let sum = 0
+    let i = 0
 
-while i < 10 {
+    while i < 10 {
 
-    i = i + 1
+        i = i + 1
 
-    if i == 5 {
+        if i == 5 {
 
-        continue
+            continue
+        }
+
+        sum = sum + i
     }
 
-    sum = sum + i
-}
-
-print(sum)
-
+    print(sum)
 }
