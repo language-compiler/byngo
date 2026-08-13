@@ -13,6 +13,7 @@ use crate::sir::{
     Module,
     Function,
     Block,
+    BlockId,
     Instruction,
     Value,
 };
@@ -28,6 +29,7 @@ struct LoopContext {
     continue_target: String,
     break_target: String,
 }
+
 impl SirBuilder {
     pub fn new() -> Self {
         Self {
@@ -64,6 +66,30 @@ impl SirBuilder {
         self.block_name(prefix)
       )
     }
+    
+    fn add_block(
+       &mut self,
+       function: &mut Function,
+       block: Block,
+    ) -> BlockId {
+
+       let name = block.name.clone();
+
+       function.add_block(block);
+
+       name
+    }
+
+    fn continuation_block(
+       &mut self,
+       function: &mut Function,
+       prefix: &str,
+    ) -> BlockId {
+
+       let block = self.new_block(prefix);
+
+       self.add_block(function, block)
+    }
 
     pub fn build_program(
       &mut self,
@@ -93,28 +119,31 @@ impl SirBuilder {
       let mut entry =
         Block::new("entry");
 
-      sir_function.add_block(entry.clone());
-
+    // Lower all top-level statements into the entry block for now.
+    // Control-flow statements will create additional blocks inside sir_function.
       for statement in &function.body.statements {
 
-        self.build_statement(
+        let _next = self.build_statement(
             statement,
             &mut entry,
             &mut sir_function,
         );
+       }
+
+    // Entry must be the first block.
+        sir_function.blocks.insert(0, entry);
+
+        sir_function
       }
 
-//    sir_function.add_block(entry);
-      sir_function.blocks[0] = entry;
-      sir_function
-    }
 
     fn build_statement(
-      &mut self,
-      statement: &Statement,
-      block: &mut Block,
-      function: &mut Function,
-    ) {
+     &mut self,
+     statement: &Statement,
+     block: &mut Block,
+     function: &mut Function,
+    ) -> BlockId {
+
       match statement {
 
       Statement::Let { name, value } => {
@@ -128,6 +157,7 @@ impl SirBuilder {
                 source,
             }
         );
+	return block.name.clone();
       }
       
       Statement::Assign { name, value } => {
@@ -141,11 +171,13 @@ impl SirBuilder {
             source,
           }
         );
+	return block.name.clone();
       }
 
       Statement::Expression(expr) => {
 
         self.build_expression(expr, block);
+	return block.name.clone();
       }
 
       Statement::Return(expr) => {
@@ -158,6 +190,7 @@ impl SirBuilder {
                 value: Some(value),
             }
         );
+	return block.name.clone();
       }
       Statement::If {
 
@@ -241,8 +274,7 @@ impl SirBuilder {
 
     	function.add_block(else_sir);
       }
-        function.add_block(merge_sir);
-    // body generation comes next
+        return merge_sir.name.clone();
       }
 
       Statement::While {
@@ -311,7 +343,7 @@ impl SirBuilder {
             target: cond_name.clone(),
           }
         );
-
+	return block.name.clone();
         function.add_block(body_block);
 
         let exit_block =
@@ -320,6 +352,7 @@ impl SirBuilder {
         function.add_block(exit_block);
 
 	self.loop_stack.pop();
+	return exit_name;
         }
 
         Statement::Loop { body } => {
@@ -335,7 +368,6 @@ impl SirBuilder {
                  target: loop_name.clone(),
              }
           );
-	  
 	  self.loop_stack.push(
                 LoopContext {
             	  continue_target: loop_name.clone(),
@@ -360,7 +392,7 @@ impl SirBuilder {
                target: loop_name.clone(),
             }
           );
-
+	  return block.name.clone();
           function.add_block(loop_block);
 
           let exit_block =
@@ -368,6 +400,7 @@ impl SirBuilder {
 
           function.add_block(exit_block);
           self.loop_stack.pop();
+	  return exit_name;
         }
 
 	Statement::Break => {
@@ -384,6 +417,7 @@ impl SirBuilder {
             		target,
         	}
     	   );
+	   return block.name.clone();
 	}
         
 	Statement::Continue => {
@@ -400,10 +434,13 @@ impl SirBuilder {
            	 target,
         	}
     	   );
+	   return block.name.clone();
 	}
 
      }
+     block.name.clone()
     }
+
     fn build_expression(
       &mut self,
       expression: &Expression,

@@ -1,3 +1,4 @@
+pub type BlockId = String;
 pub mod module;
 pub mod function;
 pub mod block;
