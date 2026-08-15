@@ -112,29 +112,32 @@ impl SirBuilder {
       &mut self,
       function: &AstFunction,
     ) -> Function {
-
       let mut sir_function =
         Function::new(function.name.clone());
 
-      let mut entry =
+      let mut current_block =
         Block::new("entry");
 
-    // Lower all top-level statements into the entry block for now.
-    // Control-flow statements will create additional blocks inside sir_function.
       for statement in &function.body.statements {
-
-        let _next = self.build_statement(
+        let next_name = self.build_statement(
             statement,
-            &mut entry,
+            &mut current_block,
             &mut sir_function,
         );
-       }
 
-    // Entry must be the first block.
-        sir_function.blocks.insert(0, entry);
-
-        sir_function
+        if next_name != current_block.name {
+            // The current block has terminated (if/while/loop).
+            // Move it into the function and continue in the returned block.
+            sir_function.add_block(current_block);
+            current_block = Block::new(next_name);
+        }
       }
+
+    // Add the final current block.
+      sir_function.add_block(current_block);
+
+      sir_function
+    }
 
 
     fn build_statement(
@@ -244,11 +247,18 @@ impl SirBuilder {
        	     );
       }
 
-      then_sir.push(
-    	   Instruction::Jump {
-        	target: merge_sir.name.clone(),
-    	   }
-      );
+      if !matches!(
+        then_sir.instructions.last(),
+        Some(Instruction::Jump { .. }) |
+        Some(Instruction::Branch { .. }) |
+        Some(Instruction::Return { .. })
+      ) {
+         then_sir.push(
+             Instruction::Jump {
+                 target: merge_sir.name.clone(),
+             }
+         );
+      }
 
       function.add_block(then_sir);
 
@@ -274,8 +284,13 @@ impl SirBuilder {
 
     	function.add_block(else_sir);
       }
-        return merge_sir.name.clone();
+      
+      let merge_name = merge_sir.name.clone();
+//    function.add_block(merge_sir);
+      return merge_name;
+
       }
+
 
       Statement::While {
 
@@ -331,27 +346,27 @@ impl SirBuilder {
 
         for statement in &body.statements {
 
-          self.build_statement(
-            statement,
-            &mut body_block,
-            function,
-          );
-        }
+    	   let next_name = self.build_statement(
+        	statement,
+        	&mut body_block,
+        	function,
+    	   );
+
+    	   if next_name != body_block.name {
+        	function.add_block(body_block);
+        	body_block = Block::new(next_name);
+    	   }
+	}
 
         body_block.push(
           Instruction::Jump {
             target: cond_name.clone(),
           }
         );
-	return block.name.clone();
+
         function.add_block(body_block);
 
-        let exit_block =
-          Block::new(exit_name);
-
-        function.add_block(exit_block);
-
-	self.loop_stack.pop();
+        self.loop_stack.pop();
 	return exit_name;
         }
 
@@ -392,11 +407,10 @@ impl SirBuilder {
                target: loop_name.clone(),
             }
           );
-	  return block.name.clone();
           function.add_block(loop_block);
 
           let exit_block =
-            Block::new(exit_name);
+            Block::new(exit_name.clone());
 
           function.add_block(exit_block);
           self.loop_stack.pop();
