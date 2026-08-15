@@ -1,19 +1,15 @@
 program BreakTest
 
 function main() {
+    let i = 0
 
-let x = 0
+    while i < 10 {
+        i = i + 1
 
-loop {
-
-    print(x)
-
-    x = x + 1
-
-    if x == 3 {
-
-        break
+        if i == 5 {
+            break
+        }
     }
-}
 
+    print(i)
 }
