@@ -35,7 +35,15 @@ impl Interpreter {
             .blocks
             .iter()
             .find(|b| b.name == current)
-            .expect("block not found");
+           // .expect("block not found");
+	    
+	    .unwrap_or_else(|| {
+    	        panic!(
+        	  "block not found: current='{}', available={:?}",
+        	  current,
+        	  function.blocks.iter().map(|b| &b.name).collect::<Vec<_>>()
+    	        )
+	    });
 
         let next = self.run_block(block);
 
