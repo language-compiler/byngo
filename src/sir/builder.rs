@@ -196,99 +196,111 @@ impl SirBuilder {
 	return block.name.clone();
       }
       Statement::If {
-
-        condition,
-
-        then_block,
-
-        else_block,
-
+    	condition,
+    	then_block,
+    	else_block,
       } => {
+    	let condition_value =
+           self.build_expression(condition, block);
 
-      let condition_value =
-        self.build_expression(
-            condition,
-            block,
-        );
+    	let then_name =
+           self.block_name("then");
 
-      let mut then_sir =
-        self.new_block("then");
+    	let merge_name =
+           self.block_name("merge");
 
-      let mut merge_sir =
-        self.new_block("merge");
+    	let else_name =
+          match else_block {
+            Some(_) => self.block_name("else"),
+            None => merge_name.clone(),
+          };
 
-      let else_name =
-        if else_block.is_some() {
-
-            self.block_name("else")
-
-        } else {
-
-            merge_sir.name.clone()
-
-        };
-
-      block.push(
-        Instruction::Branch {
-
+    	block.push(
+          Instruction::Branch {
             condition: condition_value,
-
-            then_block: then_sir.name.clone(),
-
+            then_block: then_name.clone(),
             else_block: else_name.clone(),
-        }
-      );
-      for statement in &then_block.statements {
-
-    	     self.build_statement(
-        	statement,
-        	&mut then_sir,
-        	function,
-       	     );
-      }
-
-      if !matches!(
-        then_sir.instructions.last(),
-        Some(Instruction::Jump { .. }) |
-        Some(Instruction::Branch { .. }) |
-        Some(Instruction::Return { .. })
-      ) {
-         then_sir.push(
-             Instruction::Jump {
-                 target: merge_sir.name.clone(),
-             }
-         );
-      }
-
-      function.add_block(then_sir);
-
-      if let Some(else_body) = else_block {
-
-    	let mut else_sir =
-           Block::new(else_name.clone());
-
-    	for statement in &else_body.statements {
-
-           self.build_statement(
-            statement,
-            &mut else_sir,
-            function,
-           );
-    	}
-
-    	else_sir.push(
-          Instruction::Jump {
-            target: merge_sir.name.clone(),
           }
     	);
 
-    	function.add_block(else_sir);
-      }
-      
-      let merge_name = merge_sir.name.clone();
-//    function.add_block(merge_sir);
-      return merge_name;
+    	// -------------------------
+    	// THEN
+    	// -------------------------
 
+    	let mut then_sir =
+            Block::new(then_name.clone());
+
+    	for statement in &then_block.statements {
+           let next_name = self.build_statement(
+              statement,
+              &mut then_sir,
+              function,
+           );
+
+           if next_name != then_sir.name {
+              function.add_block(then_sir);
+              then_sir = Block::new(next_name);
+           }
+        }
+
+    	if !matches!(
+           then_sir.instructions.last(),
+           Some(Instruction::Jump { .. })
+              | Some(Instruction::Branch { .. })
+              | Some(Instruction::Return { .. })
+        ) {
+           then_sir.push(
+               Instruction::Jump {
+                  target: merge_name.clone(),
+               }
+           );
+    	}
+
+    	function.add_block(then_sir);
+
+    	// -------------------------
+    	// ELSE
+    	// -------------------------
+
+    	if let Some(else_body) = else_block {
+           let mut else_sir =
+              Block::new(else_name.clone());
+
+           for statement in &else_body.statements {
+             let next_name = self.build_statement(
+                statement,
+                &mut else_sir,
+                function,
+              );
+
+              if next_name != else_sir.name {
+                function.add_block(else_sir);
+                else_sir = Block::new(next_name);
+              }
+           }
+
+           if !matches!(
+             else_sir.instructions.last(),
+             Some(Instruction::Jump { .. })
+                | Some(Instruction::Branch { .. })
+                | Some(Instruction::Return { .. })
+           ) {
+             else_sir.push(
+                Instruction::Jump {
+                    target: merge_name.clone(),
+                }
+             );
+           }
+
+           function.add_block(else_sir);
+    	}
+
+    	// IMPORTANT:
+    	//
+    	// Do NOT add merge_sir here.
+    	//
+    	// The caller owns the continuation block and will create it.
+    	return merge_name;
       }
 
 
@@ -358,16 +370,25 @@ impl SirBuilder {
     	   }
 	}
 
-        body_block.push(
-          Instruction::Jump {
-            target: cond_name.clone(),
-          }
-        );
+	if !matches!(
+	    body_block.instructions.last(),
+   	    Some(Instruction::Jump { .. })
+                | Some(Instruction::Branch { .. })
+        	| Some(Instruction::Return { .. })
+	) {
+    	  body_block.push(
+        	Instruction::Jump {
+            	  target: cond_name.clone(),
+          	}
+    	  );
+	}
 
-        function.add_block(body_block);
+	function.add_block(body_block);
 
-        self.loop_stack.pop();
+	self.loop_stack.pop();
+
 	return exit_name;
+
         }
 
         Statement::Loop { body } => {
@@ -394,20 +415,32 @@ impl SirBuilder {
                Block::new(loop_name.clone());
 
           for statement in &body.statements {
+    	    let next_name = self.build_statement(
+        	statement,
+        	&mut loop_block,
+        	function,
+    	    );
 
-            self.build_statement(
-               statement,
-               &mut loop_block,
-               function,
-            );
-          }
+    	    if next_name != loop_block.name {
+        	function.add_block(loop_block);
+        	loop_block = Block::new(next_name);
+    	    }
+	  }
 
-          loop_block.push(
-            Instruction::Jump {
-               target: loop_name.clone(),
-            }
-          );
-          function.add_block(loop_block);
+	  if !matches!(
+    	     loop_block.instructions.last(),
+    	     Some(Instruction::Jump { .. })
+        	| Some(Instruction::Branch { .. })
+        	| Some(Instruction::Return { .. })
+	  ) {
+    	    loop_block.push(
+        	Instruction::Jump {
+            	  target: loop_name.clone(),
+        	}
+    	    );
+	  }
+
+	  function.add_block(loop_block);
 
           let exit_block =
             Block::new(exit_name.clone());
