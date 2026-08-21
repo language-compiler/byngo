@@ -113,7 +113,10 @@ impl SirBuilder {
       function: &AstFunction,
     ) -> Function {
       let mut sir_function =
-        Function::new(function.name.clone());
+        Function::new(
+    	    	function.name.clone(),
+        	function.parameters.clone(),
+        );
 
       let mut current_block =
         Block::new("entry");
@@ -668,8 +671,26 @@ impl SirBuilder {
            }
 
            UnaryOperator::Negate => {
-            todo!("Negate lowering not implemented yet.")
+   	        let zero = self.temp();
+
+    		block.push(
+        	  Instruction::LoadConst {
+            		destination: zero.clone(),
+            		value: Value::Integer(0),
+        	  }
+    		);
+
+    		block.push(
+        	   Instruction::Subtract {
+            		 destination: destination.clone(),
+           		 left: zero,
+            		 right: value,
+        	   }
+    		);
+
+    		destination
            }
+
     	  }
 	}
 

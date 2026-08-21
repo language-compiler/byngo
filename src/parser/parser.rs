@@ -250,24 +250,45 @@ impl Parser {
       &mut self,
     ) -> CompilerResult<Function> {
 
-      
       self.expect(TokenKind::Function)?;
 
-      let name = self.expect(TokenKind::Identifier)?.lexeme;
+      let name =
+        self.expect(TokenKind::Identifier)?.lexeme;
 
       self.expect(TokenKind::LeftParen)?;
-      self.expect(TokenKind::RightParen)?;
 
-      let body = self.parse_block()?;
+      let mut parameters =
+        Vec::new();
+
+      if !self.matches(TokenKind::RightParen) {
+
+        loop {
+
+          let parameter =
+            self.expect(TokenKind::Identifier)?.lexeme;
+
+          parameters.push(parameter);
+
+          if !self.matches(TokenKind::Comma) {
+            break;
+          }
+        }
+        self.expect(TokenKind::RightParen)?;
+
+      }
+
+      let body =
+        self.parse_block()?;
 
       Ok(
-          Function {
-        	name,
-        	body,
-          }
+        Function {
+          name,
+          parameters,
+          body,
+        }
       )
-
     }
+
 
     fn peek(&self) -> Option<&Token> {
         self.cursor.peek()

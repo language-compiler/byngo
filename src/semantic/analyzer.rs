@@ -59,11 +59,23 @@ impl SemanticAnalyzer {
     }
 
     fn visit_function(
-      &mut self,
-      function: &Function,
+  	&mut self,
+  	function: &Function,
     ) -> CompilerResult<()> {
 
-      self.visit_block(&function.body)
+    	self.resolver.enter_scope();
+
+    	for parameter in &function.parameters {
+           self.resolver
+              .define_variable(parameter.clone())
+              .map_err(CompilerError::semantic)?;
+    	}
+
+    	self.visit_block(&function.body)?;
+
+    	self.resolver.leave_scope();
+
+    	Ok(())
     }
 
     fn visit_block(
@@ -77,6 +89,21 @@ impl SemanticAnalyzer {
 
       Ok(())
     }
+
+    fn visit_nested_block(
+    	&mut self,
+    	block: &Block,
+    ) -> CompilerResult<()> {
+
+    	self.resolver.enter_scope();
+
+    	let result = self.visit_block(block);
+
+    	self.resolver.leave_scope();
+
+    	result
+    }
+
     fn visit_expression(
       &mut self,
       expression: &Expression,
@@ -181,10 +208,10 @@ impl SemanticAnalyzer {
         } => {
 
                 self.visit_expression(condition)?;
-                self.visit_block(then_block)?;
+                self.visit_nested_block(then_block)?;
 
                 if let Some(block) = else_block {
-                        self.visit_block(block)?;
+                        self.visit_nested_block(block)?;
                 }
         }
 
@@ -194,14 +221,14 @@ impl SemanticAnalyzer {
         } => {
 
                 self.visit_expression(condition)?;
-                self.visit_block(body)?;
+                self.visit_nested_block(body)?;
         }
 
         Statement::Loop {
                 body,
         } => {
 
-                self.visit_block(body)?;
+                self.visit_nested_block(body)?;
         }
 
         Statement::Break => {}

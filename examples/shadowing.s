@@ -1,0 +1,12 @@
+program ShadowingTest
+
+function main() {
+    let x = 10
+
+    if (true) {
+        let x = 20
+        print(x)
+    }
+
+    print(x)
+}

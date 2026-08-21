@@ -11,6 +11,7 @@ use crate::lexer::scanners::{
     number::NumberScanner,
     string::StringScanner,
     operator::OperatorScanner,
+    punctuation::PunctuationScanner,
 };
 
 use crate::source::span::Span;
@@ -65,6 +66,15 @@ impl Lexer {
         	   )?
     		);
     		continue;
+	    }
+	    
+	    if PunctuationScanner::can_scan(ch) {
+    		tokens.push(
+      		    PunctuationScanner::scan(
+            		&mut self.cursor,
+        	    )?
+   		 );
+   	         continue;
 	    }
 
 	    if OperatorScanner::can_scan(ch) {
